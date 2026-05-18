@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gastos Pessoais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0d0d0f;
+      --surface:  #141418;
+      --surface2: #1a1a20;
+      --border:   #26262f;
+      --accent:   #f5c842;
+      --accent2:  #e07b39;
+      --red:      #e05555;
+      --green:    #4ecb71;
+      --blue:     #5b9cf6;
+      --text:     #e8e8f0;
+      --muted:    #5a5a70;
+      --mono:     'IBM Plex Mono', monospace;
+      --serif:    'Fraunces', serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+      background-image:
+        radial-gradient(ellipse 80% 30% at 50% 0%, rgba(245,200,66,0.05) 0%, transparent 60%);
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(245,200,66,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(245,200,66,0.02) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .wrap > * { animation: up .5s ease both; }
+    .wrap > *:nth-child(2) { animation-delay: .07s; }
+    .wrap > *:nth-child(3) { animation-delay: .14s; }
+    .wrap > *:nth-child(4) { animation-delay: .21s; }
+    .wrap > *:nth-child(5) { animation-delay: .28s; }
+    .wrap > *:nth-child(6) { animation-delay: .35s; }
+
+    @keyframes up {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Cabeçalho ── */
+    .site-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+
+    .site-title {
+      font-family: var(--serif);
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .site-title span { color: var(--accent); font-style: italic; }
+
+    .site-sub {
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── Flashs ── */
+    .flash {
+      padding: .6rem 1rem;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      border-left: 3px solid;
+    }
+    .flash.ok   { background: rgba(78,203,113,.08); border-color: var(--green); color: var(--green); }
+    .flash.erro { background: rgba(224,85,85,.08);  border-color: var(--red);   color: var(--red); }
+
+    /* ── Painel genérico ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: .7rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.63rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .dot.live { animation: pulse 2s ease infinite; }
+
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.3; transform:scale(.6); }
+    }
+
+    .panel-body { padding: 1.25rem; }
+
+    /* ── Indicadores (cards da API) ── */
+    .ind-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .ind-card {
+      background: var(--surface);
+      padding: 1.25rem 1.5rem;
+      position: relative;
+    }
+
+    .ind-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .ind-card:nth-child(1)::before { background: var(--accent); }
+    .ind-card:nth-child(2)::before { background: var(--blue); }
+    .ind-card:nth-child(3)::before { background: var(--accent2); }
+
+    .ind-label {
+      font-size: 0.63rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .4rem;
+    }
+
+    .ind-value {
+      font-family: var(--serif);
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+
+    .ind-value .pct { font-size: 1rem; color: var(--muted); margin-left: 2px; }
+
+    .ind-desc {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: .3rem;
+    }
+
+    .ind-unavailable {
+      color: var(--red);
+      font-size: .8rem;
+      padding: 1rem 0;
+    }
+
+    /* ── Layout 2 colunas ── */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1.7fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    /* ── Formulário ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .75rem;
+    }
+
+    .form-grid .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 0.63rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .3rem;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .85rem;
+      padding: .55rem .75rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--surface2); }
+
+    .btn {
+      width: 100%;
+      padding: .65rem;
+      background: var(--accent);
+      color: #000;
+      font-family: var(--mono);
+      font-size: .78rem;
+      font-weight: 500;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      margin-top: .5rem;
+    }
+
+    .btn:hover  { opacity: .88; }
+    .btn:active { transform: scale(.98); }
+
+    /* ── Barras de categoria ── */
+    .cat-list { display: flex; flex-direction: column; gap: .85rem; }
+
+    .cat-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: .75rem;
+      margin-bottom: .3rem;
+    }
+
+    .cat-val { color: var(--accent); }
+
+    .bar-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    /* ── Totais ── */
+    .totals-row {
+      display: flex;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .total-card {
+      flex: 1;
+      background: var(--surface);
+      padding: 1rem 1.25rem;
+    }
+
+    .total-label {
+      font-size: .63rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .3rem;
+    }
+
+    .total-value {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    /* ── Tabela ── */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: .6rem 1rem;
+      font-size: .6rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+    }
+
+    tbody tr:hover  { background: var(--surface2); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td { padding: .7rem 1rem; vertical-align: middle; }
+
+    .td-id   { color: var(--muted); font-size: .72rem; }
+    .td-cat  {
+      font-size: .7rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 2px 8px !important;
+      border-radius: 2px;
+      white-space: nowrap;
+      width: 1%;
+    }
+    .td-val  { color: var(--accent); font-weight: 500; text-align: right; }
+    .td-date { color: var(--muted); font-size: .75rem; }
+
+    .btn-del {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .7rem;
+      padding: 3px 10px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+
+    .btn-del:hover { border-color: var(--red); color: var(--red); }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 2.5rem 1rem;
+      font-size: .8rem;
+      letter-spacing: .05em;
+    }
+
+    @media (max-width: 680px) {
+      .ind-grid  { grid-template-columns: 1fr; }
+      .two-col   { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+      .totals-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Cabeçalho -->
+  <header class="site-header">
+    <h1 class="site-title">Gastos <span>Pessoais</span></h1>
+    <span class="site-sub">Controle financeiro + indicadores em tempo real</span>
+  </header>
+
+  <!-- Flashs -->
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- Indicadores da API pública -->
+  <div>
+    <div class="panel-header" style="background:var(--surface);border:1px solid var(--border);border-bottom:none;border-radius:4px 4px 0 0;">
+      <span class="dot live"></span>
+      Indicadores econômicos — BrasilAPI (tempo real)
+    </div>
+    <div class="ind-grid" style="border-radius:0 0 4px 4px;">
+      {% if indicadores %}
+        {% set descricoes = {"SELIC": "Taxa básica de juros", "CDI": "Certificado de Depósito", "IPCA": "Inflação acumulada"} %}
+        {% for ind in indicadores %}
+          <div class="ind-card">
+            <div class="ind-label">{{ ind.nome }}</div>
+            <div class="ind-value">
+              {{ "%.2f"|format(ind.valor) }}<span class="pct">% a.a.</span>
+            </div>
+            <div class="ind-desc">{{ descricoes.get(ind.nome, "") }}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="ind-card" style="grid-column: 1/-1">
+          <p class="ind-unavailable">⚠ Indicadores indisponíveis. Verifique a conexão com a API.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Total gasto -->
+  <div class="totals-row">
+    <div class="total-card">
+      <div class="total-label">Total gasto</div>
+      <div class="total-value">R$ {{ "%.2f"|format(total) }}</div>
+    </div>
+    <div class="total-card">
+      <div class="total-label">Registros</div>
+      <div class="total-value" style="color:var(--text)">{{ gastos|length }}</div>
+    </div>
+    <div class="total-card">
+      <div class="total-label">Categorias</div>
+      <div class="total-value" style="color:var(--text)">{{ por_categoria|length }}</div>
+    </div>
+  </div>
+
+  <!-- Formulário + Barras de categoria -->
+  <div class="two-col">
+
+    <div class="panel">
+      <div class="panel-header"><span class="dot"></span> Novo gasto</div>
+      <div class="panel-body">
+        <form action="/adicionar" method="POST">
+          <div class="form-grid">
+            <div class="full">
+              <label for="descricao">Descrição</label>
+              <input type="text" id="descricao" name="descricao"
+                     placeholder="Ex: Mercado, Uber..." maxlength="120" required>
+            </div>
+            <div>
+              <label for="categoria">Categoria</label>
+              <select id="categoria" name="categoria">
+                {% for cat in categorias %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label for="valor">Valor (R$)</label>
+              <input type="number" id="valor" name="valor"
+                     placeholder="0,00" step="0.01" min="0.01" required>
+            </div>
+            <div class="full">
+              <label for="data">Data</label>
+              <input type="date" id="data" name="data">
+            </div>
+          </div>
+          <button type="submit" class="btn">+ Adicionar gasto</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="dot"></span> Por categoria</div>
+      <div class="panel-body">
+        {% if por_categoria %}
+          {% set max_val = por_categoria.values()|max %}
+          <div class="cat-list">
+            {% for cat, val in por_categoria.items() %}
+              <div>
+                <div class="cat-top">
+                  <span>{{ cat }}</span>
+                  <span class="cat-val">R$ {{ "%.2f"|format(val) }}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:{{ (val/max_val*100)|round(1) }}%"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="empty">Nenhum dado ainda.</p>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tabela de gastos -->
+  <div class="panel">
+    <div class="panel-header"><span class="dot"></span> Histórico de gastos</div>
+    <div class="table-wrap">
+      {% if gastos %}
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Descrição</th>
+              <th>Categoria</th>
+              <th style="text-align:right">Valor</th>
+              <th>Data</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for g in gastos|sort(attribute='data', reverse=True) %}
+            <tr>
+              <td class="td-id">{{ g.id }}</td>
+              <td>{{ g.descricao }}</td>
+              <td><span class="td-cat">{{ g.categoria }}</span></td>
+              <td class="td-val">R$ {{ "%.2f"|format(g.valor) }}</td>
+              <td class="td-date">{{ g.data }}</td>
+              <td>
+                <form action="/remover/{{ g.id }}" method="POST"
+                      onsubmit="return confirm('Remover este gasto?')">
+                  <button type="submit" class="btn-del">remover</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="empty">Nenhum gasto registrado. Adicione o primeiro acima.</p>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
